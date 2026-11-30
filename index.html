@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hasil Jawaban Sumatif Akhir Semester Ganjil 2026/2027</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background-color: #f3f4f6; color: #1f2937; line-height: 1.5; padding: 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    .app-header {
+        background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+        color: white; padding: 24px 28px; border-radius: 12px;
+        margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .app-header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
+    .app-header p { font-size: 0.9rem; opacity: 0.9; margin-top: 4px; }
+
+    .filter-panel {
+        background: white; padding: 20px 24px; border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px;
+        display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;
+    }
+    .filter-group { display: flex; flex-direction: column; flex: 1 1 200px; }
+    .filter-group label {
+        font-size: 0.8rem; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.5px; color: #4b5563; margin-bottom: 6px;
+    }
+    .filter-group select {
+        padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+        font-size: 0.95rem; background-color: #f9fafb; cursor: pointer; width: 100%;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .filter-group select:focus {
+        outline: none; border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    }
+    .button-group { display: flex; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+    .btn {
+        padding: 10px 20px; border: none; border-radius: 8px;
+        font-size: 0.95rem; font-weight: 600; cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+        display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background-color: #2563eb; color: white; }
+    .btn-primary:hover { background-color: #1d4ed8; }
+    .btn-print { background-color: #059669; color: white; }
+    .btn-print:hover { background-color: #047857; }
+    .btn:disabled { background-color: #9ca3af; cursor: not-allowed; }
+
+    .status-message {
+        text-align: center; padding: 40px 20px; background: white;
+        border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        color: #6b7280; font-size: 1rem;
+    }
+    .status-message.error { color: #dc2626; background-color: #fef2f2; border: 1px solid #fecaca; }
+    .status-message.success { color: #059669; }
+
+    .table-wrapper {
+        background: white; border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    thead { background-color: #1e3a8a; color: white; }
+    th {
+        padding: 12px 14px; text-align: left; font-weight: 600;
+        font-size: 0.85rem; text-transform: uppercase;
+        letter-spacing: 0.5px; white-space: nowrap;
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    tbody tr:nth-child(even) { background-color: #f9fafb; }
+    tbody tr:hover { background-color: #eff6ff; }
+    .center-cell { text-align: center; font-weight: 600; }
+    .nilai-cell { font-weight: 700; text-align: center; }
+
+    .print-header, .print-signature { display: none; }
+
+    @media (max-width: 768px) {
+        body { padding: 12px; }
+        .app-header { padding: 18px 20px; }
+        .app-header h1 { font-size: 1.2rem; }
+        .filter-panel { flex-direction: column; align-items: stretch; }
+        .button-group { margin-left: 0; }
+        .btn { flex: 1; justify-content: center; }
+    }
+
+    @media print {
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { background: white !important; padding: 0 !important; margin: 0 !important; font-size: 10pt !important; color: black !important; }
+        .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        .app-header, .filter-panel, .status-message, .btn, .no-print { display: none !important; }
+
+        .print-header {
+            display: block !important; text-align: center;
+            margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px double black;
+        }
+        .print-header h1 { font-size: 14pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .print-header h2 { font-size: 12pt; font-weight: 600; margin-bottom: 10px; }
+        .print-header .info { font-size: 10pt; margin-top: 6px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+        .print-header .info strong { font-weight: 700; }
+
+        .table-wrapper { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; background: white !important; }
+        table { width: 100% !important; border-collapse: collapse !important; font-size: 9pt !important; border: 1.5px solid black !important; }
+        thead { display: table-header-group !important; }
+        th {
+            background-color: #e5e7eb !important; color: black !important;
+            border: 1px solid black !important; padding: 6px 8px !important;
+            font-size: 8.5pt !important; text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        td { border: 1px solid black !important; padding: 6px 8px !important; font-size: 9pt !important; vertical-align: middle; }
+        tbody tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+        tbody tr:nth-child(even) { background-color: #f9fafb !important; }
+
+        .print-signature { display: block !important; margin-top: 40px; page-break-inside: avoid !important; break-inside: avoid !important; }
+        .signature-box { float: right; width: 250px; text-align: center; font-size: 10pt; }
+        .signature-box .place-date { margin-bottom: 60px; font-size: 10pt; }
+        .signature-box .name { font-weight: 700; text-decoration: underline; margin-top: 4px; }
+        .signature-box .nip { font-size: 9pt; margin-top: 2px; }
+
+        @page { size: A4 portrait; margin: 15mm; }
+        tr, td, th { page-break-inside: avoid !important; break-inside: avoid !important; }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="app-header no-print">
+        <h1>📋 Hasil Jawaban Sumatif Akhir Semester Ganjil</h1>
+        <p>Tahun Pelajaran 2026/2027 — Data dari Google Spreadsheet via Apps Script</p>
+    </div>
+
+    <div class="filter-panel no-print">
+        <div class="filter-group">
+            <label for="mapelSelect">Mata Pelajaran</label>
+            <select id="mapelSelect">
+                <option value="">-- Memuat mata pelajaran... --</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="kelasSelect">Kelas</label>
+            <select id="kelasSelect">
+                <option value="">-- Memuat kelas... --</option>
+            </select>
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary" id="btnTampilkan" disabled>🔍 Tampilkan Data</button>
+            <button class="btn btn-print" id="btnCetak" disabled>🖨️ Cetak / PDF (A4)</button>
+        </div>
+    </div>
+
+    <div id="statusMessage" class="status-message no-print">⏳ Menghubungi Google Apps Script...</div>
+
+    <div class="print-header" id="printHeader" style="display:none;">
+        <h1>HASIL JAWABAN PENILAIAN SUMATIF AKHIR SEMESTER GANJIL</h1>
+        <h2>TAHUN PELAJARAN 2026/2027</h2>
+        <div class="info">
+            <span><strong>Mata Pelajaran:</strong> <span id="printMapel">-</span></span>
+            <span><strong>Kelas:</strong> <span id="printKelas">-</span></span>
+        </div>
+    </div>
+
+    <div class="table-wrapper" id="tableWrapper" style="display:none;">
+        <table id="dataTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="print-signature" id="printSignature" style="display:none;">
+        <div class="signature-box">
+            <div class="place-date">
+                ........................, ........................ 2027<br>
+                Guru Mata Pelajaran
+            </div>
+            <div class="name">( ................................................ )</div>
+            <div class="nip">NIP. ................................................</div>
+        </div>
+        <div style="clear:both;"></div>
+    </div>
+</div>
+
+<script>
+/* ============================================================
+   KONFIGURASI — GANTI DENGAN URL WEB APP APPS SCRIPT ANDA
+   ============================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxxxxx/exec';
+
+/* ============ STATE ============ */
+let allData = [];
+let availableColumns = [];
+let filteredData = [];
+
+/* ============ DOM ============ */
+const mapelSelect = document.getElementById('mapelSelect');
+const kelasSelect = document.getElementById('kelasSelect');
+const btnTampilkan = document.getElementById('btnTampilkan');
+const btnCetak = document.getElementById('btnCetak');
+const statusMessage = document.getElementById('statusMessage');
+const tableWrapper = document.getElementById('tableWrapper');
+const tableHead = document.getElementById('tableHead');
+const tableBody = document.getElementById('tableBody');
+const printHeader = document.getElementById('printHeader');
+const printSignature = document.getElementById('printSignature');
+const printMapel = document.getElementById('printMapel');
+const printKelas = document.getElementById('printKelas');
+
+function setStatus(msg, type) {
+    statusMessage.textContent = msg;
+    statusMessage.className = 'status-message no-print';
+    if (type) statusMessage.classList.add(type);
+    statusMessage.style.display = 'block';
+}
+
+/* ============ LOAD AWAL ============ */
+async function loadInitialData() {
+    if (!API_URL || API_URL.indexOf('AKfycbxxxx') !== -1) {
+        setStatus('⚠️ API_URL belum diisi. Deploy Apps Script lalu tempel URL-nya di index.html.', 'error');
+        return;
+    }
+
+    try {
+        const res = await fetch(API_URL + '?action=getAll&t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'Respon tidak valid');
+
+        const filters = json.filters || { mapel: [], kelas: [] };
+        populateDropdown(mapelSelect, filters.mapel, '-- Pilih Mata Pelajaran --');
+        populateDropdown(kelasSelect, filters.kelas, '-- Pilih Kelas --');
+
+        allData = (json.data && json.data.rows) ? json.data.rows : [];
+        if (json.data && json.data.headers) availableColumns = json.data.headers;
+
+        btnTampilkan.disabled = false;
+        setStatus('✅ Terhubung. Total ' + allData.length + ' baris. Silakan pilih filter.', 'success');
+    } catch (err) {
+        console.error(err);
+        setStatus('❌ Gagal memuat data: ' + err.message, 'error');
+    }
+}
+
+function populateDropdown(select, items, placeholder) {
+    select.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = placeholder;
+    select.appendChild(opt0);
+    (items || []).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item; opt.textContent = item;
+        select.appendChild(opt);
+    });
+}
+
+/* ============ TAMPILKAN DATA TERFILTER ============ */
+async function renderTable() {
+    const mapel = mapelSelect.value;
+    const kelas = kelasSelect.value;
+    if (!mapel || !kelas) {
+        alert('⚠️ Silakan pilih Mata Pelajaran dan Kelas terlebih dahulu!');
+        return;
+    }
+
+    btnTampilkan.disabled = true;
+    btnTampilkan.textContent = '⏳ Memuat...';
+    setStatus('⏳ Mengambil data...');
+
+    try {
+        const url = API_URL + '?action=getData'
+            + '&mapel=' + encodeURIComponent(mapel)
+            + '&kelas=' + encodeURIComponent(kelas)
+            + '&t=' + Date.now();
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'Respon tidak valid');
+
+        filteredData = (json.data && json.data.rows) ? json.data.rows : [];
+        if (json.data && json.data.headers) availableColumns = json.data.headers;
+
+        if (filteredData.length === 0) {
+            setStatus('ℹ️ Tidak ada data untuk Mapel "' + mapel + '" dan Kelas "' + kelas + '".');
+            tableWrapper.style.display = 'none';
+            btnCetak.disabled = true;
+            printHeader.style.display = 'none';
+            printSignature.style.display = 'none';
+            return;
+        }
+
+        statusMessage.style.display = 'none';
+        tableWrapper.style.display = 'block';
+        btnCetak.disabled = false;
+
+        printMapel.textContent = mapel;
+        printKelas.textContent = kelas;
+
+        buildTable(filteredData);
+        printHeader.style.display = 'block';
+        printSignature.style.display = 'block';
+
+        tableWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+        console.error(err);
+        setStatus('❌ Gagal mengambil data: ' + err.message, 'error');
+    } finally {
+        btnTampilkan.disabled = false;
+        btnTampilkan.textContent = '🔍 Tampilkan Data';
+    }
+}
+
+/* ============ BANGUN TABEL (4 KOLOM) ============ */
+function buildTable(rows) {
+    // Kolom tetap sesuai permintaan: Nama Siswa, Kelas, Nilai Soal Benar, Nilai Akhir
+    const displayColumns = ['Nama Siswa', 'Kelas', 'Nilai Soal Benar', 'Nilai Akhir'];
+
+    // Header
+    tableHead.innerHTML = '';
+    const trh = document.createElement('tr');
+    displayColumns.forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col;
+        trh.appendChild(th);
+    });
+    tableHead.appendChild(trh);
+
+    // Body
+    tableBody.innerHTML = '';
+    rows.forEach(row => {
+        const tr = document.createElement('tr');
+        displayColumns.forEach(col => {
+            const td = document.createElement('td');
+            td.textContent = row[col] !== undefined ? row[col] : '';
+            if (col === 'Nilai Soal Benar' || col === 'Nilai Akhir') {
+                td.classList.add('center-cell');
+            }
+            if (col === 'Nilai Akhir') {
+                td.classList.add('nilai-cell');
+            }
+            tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+    });
+}
+
+/* ============ CETAK ============ */
+function handlePrint() {
+    if (filteredData.length === 0) {
+        alert('⚠️ Tidak ada data untuk dicetak.');
+        return;
+    }
+    printHeader.style.display = 'block';
+    printSignature.style.display = 'block';
+    window.print();
+}
+
+/* ============ EVENTS ============ */
+btnTampilkan.addEventListener('click', renderTable);
+btnCetak.addEventListener('click', handlePrint);
+[mapelSelect, kelasSelect].forEach(s => {
+    s.addEventListener('keydown', e => { if (e.key === 'Enter') renderTable(); });
+});
+
+/* ============ INIT ============ */
+document.addEventListener('DOMContentLoaded', loadInitialData);
+</script>
+</body>
+</html>
