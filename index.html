@@ -91,38 +91,58 @@
 
     @media print {
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        body { background: white !important; padding: 0 !important; margin: 0 !important; font-size: 10pt !important; color: black !important; }
+        body {
+            background: white !important; padding: 0 !important; margin: 0 !important;
+            font-size: 9pt !important; color: black !important;
+        }
         .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
         .app-header, .filter-panel, .status-message, .btn, .no-print { display: none !important; }
 
+        /* ===== HEADER CETAK ===== */
         .print-header {
             display: block !important; text-align: center;
-            margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px double black;
+            margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px double black;
         }
-        .print-header h1 { font-size: 14pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-        .print-header h2 { font-size: 12pt; font-weight: 600; margin-bottom: 10px; }
-        .print-header .info { font-size: 10pt; margin-top: 6px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+        .print-header h1 { font-size: 11.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1px; }
+        .print-header h2 { font-size: 10pt; font-weight: 600; margin-bottom: 4px; }
+        .print-header .info { font-size: 8.5pt; margin-top: 3px; display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
         .print-header .info strong { font-weight: 700; }
 
+        /* ===== TABEL CETAK ===== */
         .table-wrapper { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; background: white !important; }
-        table { width: 100% !important; border-collapse: collapse !important; font-size: 9pt !important; border: 1.5px solid black !important; }
+        table {
+            width: 100% !important; border-collapse: collapse !important;
+            font-size: 8pt !important; border: 1.2px solid black !important;
+            table-layout: fixed !important;
+        }
         thead { display: table-header-group !important; }
         th {
             background-color: #e5e7eb !important; color: black !important;
-            border: 1px solid black !important; padding: 6px 8px !important;
-            font-size: 8.5pt !important; text-transform: uppercase; letter-spacing: 0.3px;
+            border: 1px solid black !important; padding: 3px 4px !important;
+            font-size: 7.5pt !important; text-transform: uppercase; letter-spacing: 0.2px;
+            line-height: 1.15 !important;
         }
-        td { border: 1px solid black !important; padding: 6px 8px !important; font-size: 9pt !important; vertical-align: middle; }
+        td {
+            border: 1px solid black !important; padding: 2px 4px !important;
+            font-size: 8pt !important; vertical-align: middle;
+            line-height: 1.2 !important;
+        }
+        /* Lebar kolom proporsional: Nama, Kelas, Nilai Akhir */
+        th:nth-child(1), td:nth-child(1) { width: 55%; }
+        th:nth-child(2), td:nth-child(2) { width: 15%; text-align: center; }
+        th:nth-child(3), td:nth-child(3) { width: 30%; text-align: center; }
+
         tbody tr { page-break-inside: avoid !important; break-inside: avoid !important; }
         tbody tr:nth-child(even) { background-color: #f9fafb !important; }
 
-        .print-signature { display: block !important; margin-top: 40px; page-break-inside: avoid !important; break-inside: avoid !important; }
-        .signature-box { float: right; width: 250px; text-align: center; font-size: 10pt; }
-        .signature-box .place-date { margin-bottom: 60px; font-size: 10pt; }
-        .signature-box .name { font-weight: 700; text-decoration: underline; margin-top: 4px; }
-        .signature-box .nip { font-size: 9pt; margin-top: 2px; }
+        /* ===== TANDA TANGAN ===== */
+        .print-signature { display: block !important; margin-top: 14px; page-break-inside: avoid !important; break-inside: avoid !important; }
+        .signature-box { float: right; width: 220px; text-align: center; font-size: 8.5pt; line-height: 1.3; }
+        .signature-box .place-date { margin-bottom: 42px; font-size: 8.5pt; }
+        .signature-box .name { font-weight: 700; text-decoration: underline; margin-top: 2px; }
+        .signature-box .nip { font-size: 8pt; margin-top: 1px; }
 
-        @page { size: A4 portrait; margin: 15mm; }
+        @page { size: A4 portrait; margin: 8mm 8mm 8mm 8mm; }
         tr, td, th { page-break-inside: avoid !important; break-inside: avoid !important; }
     }
 </style>
@@ -285,6 +305,13 @@ async function renderTable() {
         filteredData = (json.data && json.data.rows) ? json.data.rows : [];
         if (json.data && json.data.headers) availableColumns = json.data.headers;
 
+        // ===== URUTKAN NAMA SISWA A–Z =====
+        filteredData.sort((a, b) => {
+            const na = String(a['Nama Siswa'] || '').trim();
+            const nb = String(b['Nama Siswa'] || '').trim();
+            return na.localeCompare(nb, 'id', { sensitivity: 'base', numeric: true });
+        });
+
         if (filteredData.length === 0) {
             setStatus('ℹ️ Tidak ada data untuk Mapel "' + mapel + '" dan Kelas "' + kelas + '".');
             tableWrapper.style.display = 'none';
@@ -315,10 +342,10 @@ async function renderTable() {
     }
 }
 
-/* ============ BANGUN TABEL (4 KOLOM) ============ */
+/* ============ BANGUN TABEL (3 KOLOM) ============ */
 function buildTable(rows) {
-    // Kolom tetap sesuai permintaan: Nama Siswa, Kelas, Nilai Soal Benar, Nilai Akhir
-    const displayColumns = ['Nama Siswa', 'Kelas', 'Nilai Soal Benar', 'Nilai Akhir'];
+    // Kolom: Nama Siswa, Kelas, Nilai Akhir (Nilai Soal Benar dihilangkan)
+    const displayColumns = ['Nama Siswa', 'Kelas', 'Nilai Akhir'];
 
     // Header
     tableHead.innerHTML = '';
@@ -337,11 +364,8 @@ function buildTable(rows) {
         displayColumns.forEach(col => {
             const td = document.createElement('td');
             td.textContent = row[col] !== undefined ? row[col] : '';
-            if (col === 'Nilai Soal Benar' || col === 'Nilai Akhir') {
-                td.classList.add('center-cell');
-            }
             if (col === 'Nilai Akhir') {
-                td.classList.add('nilai-cell');
+                td.classList.add('center-cell', 'nilai-cell');
             }
             tr.appendChild(td);
         });
