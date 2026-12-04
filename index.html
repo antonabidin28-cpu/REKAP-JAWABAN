@@ -155,22 +155,44 @@
         <div class="filter-group">
             <label for="mapelSelect">Mata Pelajaran</label>
             <select id="mapelSelect">
-                <option value="">-- Memuat mata pelajaran... --</option>
+                <option value="">-- Pilih Mata Pelajaran --</option>
+                <option value="MATEMATIKA">MATEMATIKA</option>
+                <option value="BAHASA INDONESIA">BAHASA INDONESIA</option>
+                <option value="BAHASA INGGRIS">BAHASA INGGRIS</option>
+                <option value="IPA">IPA</option>
+                <option value="IPS">IPS</option>
+                <option value="PAI">PAI</option>
+                <option value="PJOK">PJOK</option>
+                <option value="SENI BUDAYA">SENI BUDAYA</option>
+                <option value="INFORMATIKA">INFORMATIKA</option>
+                <option value="PRAKARYA">PRAKARYA</option>
             </select>
         </div>
         <div class="filter-group">
             <label for="kelasSelect">Kelas</label>
             <select id="kelasSelect">
-                <option value="">-- Memuat kelas... --</option>
+                <option value="">-- Pilih Kelas --</option>
+                <option value="7A">7A</option>
+                <option value="7B">7B</option>
+                <option value="7C">7C</option>
+                <option value="7D">7D</option>
+                <option value="8A">8A</option>
+                <option value="8B">8B</option>
+                <option value="8C">8C</option>
+                <option value="8D">8D</option>
+                <option value="9A">9A</option>
+                <option value="9B">9B</option>
+                <option value="9C">9C</option>
+                <option value="9D">9D</option>
             </select>
         </div>
         <div class="button-group">
-            <button class="btn btn-primary" id="btnTampilkan" disabled>🔍 Tampilkan Data</button>
+            <button class="btn btn-primary" id="btnTampilkan">🔍 Tampilkan Data</button>
             <button class="btn btn-print" id="btnCetak" disabled>🖨️ Cetak / PDF (A4)</button>
         </div>
     </div>
 
-    <div id="statusMessage" class="status-message no-print">⏳ Menghubungi Google Apps Script...</div>
+    <div id="statusMessage" class="status-message no-print">✅ Siap. Silakan pilih Mata Pelajaran dan Kelas, lalu klik Tampilkan Data.</div>
 
     <div class="print-header" id="printHeader" style="display:none;">
         <h1>HASIL JAWABAN PENILAIAN SUMATIF AKHIR SEMESTER GANJIL</h1>
@@ -203,19 +225,13 @@
 
 <script>
 /* ============================================================
-   KONFIGURASI — JANGAN DIUBAH
+   KONFIGURASI (URL TETAP, TIDAK DIUBAH)
    ============================================================ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxAHXgajIpoU6O2a3pSiE3xjGMMwuHr-sBFbepTvs4bsOmkZefFkQAQhE-kt-zGH8B1/exec';
 
 /* ============ STATE ============ */
-let allData = [];                 // hasil getAll mentah (semua baris)
-let availableColumns = [];
 let filteredData = [];
-let isDataLoaded = false;         // apakah getAll sudah sukses
-let loadPromise = null;           // untuk mencegah fetch getAll ganda
-
-/* ============ CLIENT CACHE ============ */
-// Cache hasil filter per kombinasi mapel|kelas — supaya klik berikutnya INSTAN
+// Cache untuk menyimpan hasil fetch agar klik kedua kali langsung instan tanpa nunggu server
 const clientCache = {};
 
 /* ============ DOM ============ */
@@ -240,159 +256,83 @@ function setStatus(msg, type) {
 }
 
 /* ============================================================
-   FUNGSI UTAMA: LOAD SEMUA DATA SEKALI (getAll)
+   AMBIL DATA DARI SERVER (Hanya jika belum ada di cache)
    ============================================================ */
-async function loadAllDataOnce() {
-    // Kalau sudah dimuat, langsung kembalikan
-    if (isDataLoaded && allData.length > 0) return { mapel: [], kelas: [] };
+async function renderTable() {
+    const mapel = mapelSelect.value.trim();
+    const kelas = kelasSelect.value.trim();
 
-    // Kalau sedang loading, tunggu promise yang sama (hindari fetch ganda)
-    if (loadPromise) return loadPromise;
-
-    loadPromise = (async () => {
-        const res = await fetch(API_URL + '?action=getAll&t=' + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (!json.success) throw new Error(json.error || 'Respon tidak valid');
-
-        const filters = json.filters || { mapel: [], kelas: [] };
-        allData = (json.data && json.data.rows) ? json.data.rows : [];
-        if (json.data && json.data.headers) availableColumns = json.data.headers;
-
-        // Bangun index mapel & kelas dari data (fallback kalau filters kosong)
-        if ((!filters.mapel || filters.mapel.length === 0) && allData.length > 0) {
-            filters.mapel = uniqueSorted(allData, 'Mata Pelajaran');
-            filters.kelas = uniqueSorted(allData, 'Kelas');
-        }
-
-        isDataLoaded = true;
-        loadPromise = null;
-        return filters;
-    })();
-
-    return loadPromise;
-}
-
-function uniqueSorted(rows, key) {
-    const set = new Set();
-    rows.forEach(r => {
-        const v = String(r[key] || '').trim();
-        if (v) set.add(v);
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
-}
-
-/* ============ LOAD AWAL ============ */
-async function loadInitialData() {
-    if (!API_URL || API_URL.indexOf('AKfycbxxxx') !== -1) {
-        setStatus('⚠️ API_URL belum diisi. Deploy Apps Script lalu tempel URL-nya di index.html.', 'error');
-        return;
-    }
-
-    setStatus('⏳ Mengambil data dari Google Spreadsheet... (hanya sekali)');
-
-    try {
-        const filters = await loadAllDataOnce();
-        populateDropdown(mapelSelect, filters.mapel, '-- Pilih Mata Pelajaran --');
-        populateDropdown(kelasSelect, filters.kelas, '-- Pilih Kelas --');
-
-        btnTampilkan.disabled = false;
-        setStatus(
-            '✅ Terhubung. ' + allData.length + ' baris dimuat ke memori. ' +
-            'Filter berikutnya akan INSTAN tanpa request ulang.',
-            'success'
-        );
-    } catch (err) {
-        console.error(err);
-        setStatus('❌ Gagal memuat data: ' + err.message, 'error');
-        loadPromise = null;
-    }
-}
-
-function populateDropdown(select, items, placeholder) {
-    select.innerHTML = '';
-    const opt0 = document.createElement('option');
-    opt0.value = '';
-    opt0.textContent = placeholder;
-    select.appendChild(opt0);
-    (items || []).forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item; opt.textContent = item;
-        select.appendChild(opt);
-    });
-}
-
-/* ============================================================
-   FILTER DI CLIENT — INSTAN, TANPA REQUEST KE SERVER
-   ============================================================ */
-function filterClientSide(mapel, kelas) {
-    const mapelKey = 'Mata Pelajaran';
-    const kelasKey = 'Kelas';
-    const namaKey = 'Nama Siswa';
-
-    // Deteksi nama kolom mapel (bisa 'Mata Pelajaran' atau 'Mapel')
-    let actualMapelKey = mapelKey;
-    if (allData.length > 0 && !(mapelKey in allData[0]) && 'Mapel' in allData[0]) {
-        actualMapelKey = 'Mapel';
-    }
-
-    const rows = [];
-    for (let i = 0; i < allData.length; i++) {
-        const r = allData[i];
-        if (String(r[actualMapelKey] || '').trim() !== mapel) continue;
-        if (String(r[kelasKey] || '').trim() !== kelas) continue;
-        rows.push({
-            'Nama Siswa': r[namaKey] !== undefined ? r[namaKey] : '',
-            'Kelas': r[kelasKey] !== undefined ? r[kelasKey] : '',
-            'Nilai Akhir': r['Nilai Akhir'] !== undefined ? r['Nilai Akhir'] : ''
-        });
-    }
-
-    // Urut A–Z
-    rows.sort((a, b) =>
-        String(a['Nama Siswa']).localeCompare(String(b['Nama Siswa']), 'id', {
-            sensitivity: 'base', numeric: true
-        })
-    );
-    return rows;
-}
-
-/* ============ TAMPILKAN DATA TERFILTER (INSTAN) ============ */
-function renderTable() {
-    const mapel = mapelSelect.value;
-    const kelas = kelasSelect.value;
     if (!mapel || !kelas) {
         alert('⚠️ Silakan pilih Mata Pelajaran dan Kelas terlebih dahulu!');
         return;
     }
 
-    // Kalau getAll belum selesai, tunggu dulu
-    if (!isDataLoaded) {
-        setStatus('⏳ Data masih dimuat, mohon tunggu...');
-        btnTampilkan.disabled = true;
-        loadAllDataOnce().then(() => {
-            btnTampilkan.disabled = false;
-            renderTable();
-        }).catch(err => {
-            btnTampilkan.disabled = false;
-            setStatus('❌ Gagal memuat: ' + err.message, 'error');
-        });
-        return;
-    }
-
+    // 💡 TRIK CACHING: Jika data sudah pernah diambil, langsung tampilkan (INSTAN)
     const cacheKey = mapel + '|' + kelas;
-
-    // ✅ INSTAN: pakai client cache
     if (clientCache[cacheKey]) {
         filteredData = clientCache[cacheKey];
         showTable(filteredData, mapel, kelas);
         return;
     }
 
-    // ✅ CEPAT: filter di memori (tanpa request server)
-    filteredData = filterClientSide(mapel, kelas);
-    clientCache[cacheKey] = filteredData;
-    showTable(filteredData, mapel, kelas);
+    // Jika belum ada, ambil ke server
+    btnTampilkan.disabled = true;
+    btnTampilkan.textContent = '⏳ Memuat...';
+    setStatus('⏳ Mengambil data dari spreadsheet...');
+
+    try {
+        const url = API_URL + '?action=getData'
+            + '&mapel=' + encodeURIComponent(mapel)
+            + '&kelas=' + encodeURIComponent(kelas)
+            + '&t=' + Date.now();
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        
+        if (!json.success) throw new Error(json.error || 'Respon tidak valid');
+
+        // Ambil data dari response
+        let rows = (json.data && json.data.rows) ? json.data.rows : [];
+
+        // Deteksi kolom secara pintar jika ada perbedaan nama
+        filteredData = rows.map(r => {
+            const getVal = (keywords) => {
+                const keys = Object.keys(r);
+                for (let kw of keywords) {
+                    const cleanKw = kw.toLowerCase().replace(/[\s_\-]/g, '');
+                    for (let k of keys) {
+                        if (k.toLowerCase().replace(/[\s_\-]/g, '') === cleanKw) {
+                            return r[k];
+                        }
+                    }
+                }
+                return "";
+            };
+            return {
+                'Nama Siswa': getVal(['nama siswa', 'nama', 'name']),
+                'Kelas': getVal(['kelas', 'class']),
+                'Nilai Akhir': getVal(['nilai akhir', 'nilai', 'skor'])
+            };
+        });
+
+        // Urutkan nama A-Z
+        filteredData.sort((a, b) => 
+            String(a['Nama Siswa']).localeCompare(String(b['Nama Siswa']), 'id', { sensitivity: 'base', numeric: true })
+        );
+
+        // Simpan ke cache agar klik berikutnya instan
+        clientCache[cacheKey] = filteredData;
+
+        showTable(filteredData, mapel, kelas);
+
+    } catch (err) {
+        console.error(err);
+        setStatus('❌ Gagal mengambil data: ' + err.message, 'error');
+    } finally {
+        btnTampilkan.disabled = false;
+        btnTampilkan.textContent = '🔍 Tampilkan Data';
+    }
 }
 
 function showTable(rows, mapel, kelas) {
@@ -400,7 +340,7 @@ function showTable(rows, mapel, kelas) {
     printKelas.textContent = kelas;
 
     if (rows.length === 0) {
-        setStatus('ℹ️ Tidak ada data untuk Mapel "' + mapel + '" dan Kelas "' + kelas + '".');
+        setStatus('ℹ️ Tidak ada data untuk Mapel "' + mapel + '" dan Kelas "' + kelas + '". Pastikan datanya benar-benar ada di spreadsheet.');
         tableWrapper.style.display = 'none';
         btnCetak.disabled = true;
         printHeader.style.display = 'none';
@@ -419,7 +359,7 @@ function showTable(rows, mapel, kelas) {
     tableWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* ============ BANGUN TABEL (3 KOLOM) ============ */
+/* ============ BANGUN TABEL ============ */
 function buildTable(rows) {
     const displayColumns = ['Nama Siswa', 'Kelas', 'Nilai Akhir'];
 
@@ -449,41 +389,21 @@ function buildTable(rows) {
 
 /* ============ CETAK ============ */
 function handlePrint() {
-    if (filteredData.length === 0) {
-        alert('⚠️ Tidak ada data untuk dicetak.');
-        return;
-    }
+    if (filteredData.length === 0) return;
     printHeader.style.display = 'block';
     printSignature.style.display = 'block';
     window.print();
-}
-
-/* ============================================================
-   PREFETCH: Saat mapel+kelas dipilih, langsung render
-   (tidak perlu klik tombol, opsional — tombol tetap ada)
-   ============================================================ */
-function maybeAutoRender() {
-    if (mapelSelect.value && kelasSelect.value && isDataLoaded) {
-        // Render otomatis tanpa klik tombol
-        renderTable();
-    }
 }
 
 /* ============ EVENTS ============ */
 btnTampilkan.addEventListener('click', renderTable);
 btnCetak.addEventListener('click', handlePrint);
 
-mapelSelect.addEventListener('change', maybeAutoRender);
-kelasSelect.addEventListener('change', maybeAutoRender);
-
-[mapelSelect, kelasSelect].forEach(s => {
-    s.addEventListener('keydown', e => {
-        if (e.key === 'Enter') renderTable();
+[mapelSelect, kelasSelect].forEach(select => {
+    select.addEventListener('keydown', e => { 
+        if (e.key === 'Enter') renderTable(); 
     });
 });
-
-/* ============ INIT ============ */
-document.addEventListener('DOMContentLoaded', loadInitialData);
 </script>
 </body>
 </html>
