@@ -155,44 +155,22 @@
         <div class="filter-group">
             <label for="mapelSelect">Mata Pelajaran</label>
             <select id="mapelSelect">
-                <option value="">-- Pilih Mata Pelajaran --</option>
-                <option value="MATEMATIKA">MATEMATIKA</option>
-                <option value="BAHASA INDONESIA">BAHASA INDONESIA</option>
-                <option value="BAHASA INGGRIS">BAHASA INGGRIS</option>
-                <option value="IPA">IPA</option>
-                <option value="IPS">IPS</option>
-                <option value="PAI">PAI</option>
-                <option value="PJOK">PJOK</option>
-                <option value="SENI BUDAYA">SENI BUDAYA</option>
-                <option value="INFORMATIKA">INFORMATIKA</option>
-                <option value="PRAKARYA">PRAKARYA</option>
+                <option value="">-- Memuat mata pelajaran... --</option>
             </select>
         </div>
         <div class="filter-group">
             <label for="kelasSelect">Kelas</label>
             <select id="kelasSelect">
-                <option value="">-- Pilih Kelas --</option>
-                <option value="7A">7A</option>
-                <option value="7B">7B</option>
-                <option value="7C">7C</option>
-                <option value="7D">7D</option>
-                <option value="8A">8A</option>
-                <option value="8B">8B</option>
-                <option value="8C">8C</option>
-                <option value="8D">8D</option>
-                <option value="9A">9A</option>
-                <option value="9B">9B</option>
-                <option value="9C">9C</option>
-                <option value="9D">9D</option>
+                <option value="">-- Memuat kelas... --</option>
             </select>
         </div>
         <div class="button-group">
-            <button class="btn btn-primary" id="btnTampilkan">🔍 Tampilkan Data</button>
+            <button class="btn btn-primary" id="btnTampilkan" disabled>🔍 Tampilkan Data</button>
             <button class="btn btn-print" id="btnCetak" disabled>🖨️ Cetak / PDF (A4)</button>
         </div>
     </div>
 
-    <div id="statusMessage" class="status-message no-print">✅ Siap. Silakan pilih Mata Pelajaran dan Kelas, lalu klik Tampilkan Data.</div>
+    <div id="statusMessage" class="status-message no-print">⏳ Menghubungi Google Apps Script...</div>
 
     <div class="print-header" id="printHeader" style="display:none;">
         <h1>HASIL JAWABAN PENILAIAN SUMATIF AKHIR SEMESTER GANJIL</h1>
@@ -225,13 +203,13 @@
 
 <script>
 /* ============================================================
-   KONFIGURASI (URL TETAP, TIDAK DIUBAH)
+   KONFIGURASI
    ============================================================ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxAHXgajIpoU6O2a3pSiE3xjGMMwuHr-sBFbepTvs4bsOmkZefFkQAQhE-kt-zGH8B1/exec';
 
 /* ============ STATE ============ */
 let filteredData = [];
-// Cache untuk menyimpan hasil fetch agar klik kedua kali langsung instan tanpa nunggu server
+// Cache untuk menyimpan hasil fetch agar klik kedua kali langsung instan
 const clientCache = {};
 
 /* ============ DOM ============ */
@@ -253,6 +231,77 @@ function setStatus(msg, type) {
     statusMessage.className = 'status-message no-print';
     if (type) statusMessage.classList.add(type);
     statusMessage.style.display = 'block';
+}
+
+function populateDropdown(select, items, placeholder) {
+    select.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = placeholder;
+    select.appendChild(opt0);
+    (items || []).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item; opt.textContent = item;
+        select.appendChild(opt);
+    });
+}
+
+/* ============================================================
+   AMBIL DAFTAR MAPEL & KELAS OTOMATIS DARI SERVER
+   ============================================================ */
+async function loadInitialData() {
+    setStatus('⏳ Mengambil daftar Mata Pelajaran dan Kelas...');
+    
+    try {
+        const res = await fetch(API_URL + '?action=getAll&t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        
+        if (!json.success) throw new Error(json.error || 'Respon tidak valid');
+
+        let mapelArr = [];
+        let kelasArr = [];
+
+        // 1. Coba ambil dari 'json.filters' (Cara standar)
+        if (json.filters && json.filters.mapel && json.filters.mapel.length > 0) {
+            mapelArr = json.filters.mapel;
+            kelasArr = json.filters.kelas || [];
+        } 
+        // 2. Jika gagal, bongkar manual dari 'json.data.rows'
+        else if (json.data && json.data.rows && json.data.rows.length > 0) {
+            const mapelSet = new Set();
+            const kelasSet = new Set();
+            json.data.rows.forEach(r => {
+                const keys = Object.keys(r);
+                let m = "", k = "";
+                for (let key of keys) {
+                    if (key.toLowerCase().includes('mapel') || key.toLowerCase().includes('pelajaran')) m = String(r[key]).trim();
+                    if (key.toLowerCase().includes('kelas')) k = String(r[key]).trim();
+                }
+                if (m) mapelSet.add(m);
+                if (k) kelasSet.add(k);
+            });
+            mapelArr = Array.from(mapelSet).sort();
+            kelasArr = Array.from(kelasSet).sort();
+        }
+
+        if (mapelArr.length === 0 || kelasArr.length === 0) {
+            // Fallback terakhir jika API benar-benar tidak mengirim list mapel
+            mapelArr = ["MATEMATIKA", "BAHASA INDONESIA", "BAHASA INGGRIS", "IPA", "IPS"];
+            kelasArr = ["7A", "7B", "7C", "7D", "8A", "8B", "8C", "8D", "9A", "9B", "9C", "9D"];
+            console.warn("Data filter tidak ditemukan di API. Menggunakan daftar cadangan.");
+        }
+
+        populateDropdown(mapelSelect, mapelArr, '-- Pilih Mata Pelajaran --');
+        populateDropdown(kelasSelect, kelasArr, '-- Pilih Kelas --');
+        
+        btnTampilkan.disabled = false;
+        setStatus('✅ Terhubung. Silakan pilih Mata Pelajaran dan Kelas.', 'success');
+
+    } catch (err) {
+        console.error(err);
+        setStatus('❌ Gagal memuat daftar: ' + err.message, 'error');
+    }
 }
 
 /* ============================================================
@@ -404,6 +453,8 @@ btnCetak.addEventListener('click', handlePrint);
         if (e.key === 'Enter') renderTable(); 
     });
 });
+
+document.addEventListener('DOMContentLoaded', loadInitialData);
 </script>
 </body>
 </html>
